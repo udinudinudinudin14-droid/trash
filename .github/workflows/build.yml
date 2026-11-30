@@ -30,6 +30,17 @@ jobs:
           token: ${{ secrets.DUMP_TOKEN || github.token }}
           path: dump
 
+      - name: Ambil aset dari release "aset"
+        env:
+          GH_TOKEN: ${{ secrets.DUMP_TOKEN || github.token }}
+        run: |
+          if gh release download aset -R udinudinudinudin14-droid/trash -p '*.zip' -D "$RUNNER_TEMP/aset"; then
+            for z in "$RUNNER_TEMP"/aset/*.zip; do unzip -o -q "$z" -d dump; rm "$z"; done
+          else
+            echo "::warning::Release 'aset' (*.zip) tidak terambil; boot berjalan tanpa aset"
+          fi
+          (cd dump && find system Fnames tpk -type f -exec ls -l {} + 2>/dev/null) || true
+
       - uses: actions/checkout@v4
         with:
           repository: ifrittrifi/SenranEV-Vita
@@ -82,5 +93,57 @@ jobs:
           path: |
             build.log
             boot.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  switch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Wajib repo privat
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "::error::Jalankan hanya di repo privat."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          repository: udinudinudinudin14-droid/trash
+          token: ${{ secrets.DUMP_TOKEN || github.token }}
+          path: dump
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ifrittrifi/SenranEV-Vita
+          ref: ${{ inputs.ref }}
+          path: src
+
+      - uses: actions/checkout@v4
+        with:
+          repository: vitasdk/vita-headers
+          ref: c00157c2abd6dfa05c126e7f2f4efb29e8431ba6
+          path: vita-headers
+
+      - name: Pasang dependensi
+        run: sudo apt-get update && sudo apt-get install -y llvm
+
+      - name: Rekompilasi
+        run: sh src/TOOLS/ci/recompile.sh "$PWD/dump" "$RUNNER_TEMP/work" "$PWD/vita-headers"
+
+      - name: Cek kompilasi devkitA64
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE/src:/src:ro" -v "$RUNNER_TEMP/work:/work" devkitpro/devkita64:latest \
+            sh /src/TOOLS/ci/switch_compile_check.sh /work/gen /work/switch
+
+      - name: Salin laporan
+        if: always()
+        run: cp "$RUNNER_TEMP/work/switch/report.txt" switch-report.txt || true
+
+      - name: Unggah laporan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: switch-report
+          path: switch-report.txt
           if-no-files-found: ignore
           retention-days: 7

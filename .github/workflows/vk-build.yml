@@ -1,4 +1,4 @@
-# Simpan sebagai .github/workflows/vk-build.yml di repo PRIVAT trash (berdampingan dengan build.yml).
+# Simpan sebagai .github/workflows/vk-build.yml di repo trash (berdampingan dengan build.yml).
 # Membangun Senran-Switch.nro (jalur Vulkan; nama dan judul sama dengan NRO OpenGL): jalur Vulkan (SDK Mesa Horizon/NVK dari rilis BO2, dipin dengan SHA-256) yang terpisah dari NRO OpenGL.
 name: vk-build
 
@@ -17,12 +17,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - name: Wajib repo privat
-        if: ${{ !github.event.repository.private }}
-        run: |
-          echo "::error::Jalankan hanya di repo privat."
-          exit 1
-
       - uses: actions/checkout@v4
         with:
           repository: udinudinudinudin14-droid/trash
